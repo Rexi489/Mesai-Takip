@@ -25,6 +25,7 @@ class HistoryViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _selectedMonth = MutableStateFlow<String?>(null)
+    val selectedMonth: StateFlow<String?> = _selectedMonth.asStateFlow()
 
     val months: StateFlow<List<String>> =
         workDayRepo.getDistinctMonths().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -44,7 +45,6 @@ class HistoryViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun selectMonth(ym: String?) { _selectedMonth.value = ym }
-    fun isSelected(ym: String) = _selectedMonth.value == ym
 
     fun exportPdf(context: Context, summary: MonthlySummary) {
         viewModelScope.launch {

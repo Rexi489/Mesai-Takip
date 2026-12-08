@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.mesaihesap.app.domain.model.MonthlySummary
 import com.mesaihesap.app.domain.model.WorkDay
+import com.mesaihesap.app.domain.usecase.TimeFormatUseCase
 import com.mesaihesap.app.presentation.home.formatCurrency
 import com.mesaihesap.app.presentation.theme.WorkedGreen
 import java.time.format.DateTimeFormatter
@@ -28,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
     val summaries by viewModel.summaries.collectAsState()
+    val selectedMonth by viewModel.selectedMonth.collectAsState()
     val selectedDays by viewModel.selectedMonthDays.collectAsState()
     val context = LocalContext.current
 
@@ -60,7 +62,7 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(summaries, key = { it.yearMonth }) { summary ->
-                val expanded = viewModel.isSelected(summary.yearMonth)
+                val expanded = selectedMonth == summary.yearMonth
                 val monthDays = if (expanded) selectedDays else emptyList()
                 MonthHistoryCard(
                     summary = summary,
@@ -165,7 +167,8 @@ private fun DayHistoryRow(day: WorkDay) {
         day.isLeave -> "İzinli"
         day.isReport -> "Raporlu"
         day.didNotWork -> "Çalışmadı"
-        day.isWorked -> "${String.format("%.1f", day.workedHours)}s" + if (day.overtimeHours > 0) " + ${day.overtimeHours}h mesai" else ""
+        day.isWorked -> "${String.format("%.1f", day.workedHours)}s" +
+            if (day.overtimeHours > 0) " + ${TimeFormatUseCase.formatDuration(day.overtimeHours)} mesai" else ""
         else -> "-"
     }
     Row(

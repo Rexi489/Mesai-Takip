@@ -3,7 +3,6 @@ package com.mesaihesap.app.presentation.calendar
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -13,12 +12,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.mesaihesap.app.domain.model.WorkDay
+import com.mesaihesap.app.domain.usecase.TimeFormatUseCase
+import com.mesaihesap.app.presentation.components.DualColumnTimeDropdown
 import com.mesaihesap.app.presentation.theme.WorkedGreen
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -39,8 +37,8 @@ fun DayDetailScreen(
     workDay?.let { day ->
         var startTime by remember(day) { mutableStateOf(day.startTime ?: "") }
         var endTime by remember(day) { mutableStateOf(day.endTime ?: "") }
-        var breakMinutes by remember(day) { mutableStateOf(day.breakMinutes.toString()) }
-        var overtimeHours by remember(day) { mutableStateOf(day.overtimeHours.toString()) }
+        var breakMinutes by remember(day) { mutableStateOf(day.breakMinutes) }
+        var overtimeHours by remember(day) { mutableStateOf(day.overtimeHours) }
         var isSunday by remember(day) { mutableStateOf(day.isSunday) }
         var isHoliday by remember(day) { mutableStateOf(day.isHoliday) }
         var isNightShift by remember(day) { mutableStateOf(day.isNightShift) }
@@ -48,6 +46,19 @@ fun DayDetailScreen(
         var isReport by remember(day) { mutableStateOf(day.isReport) }
         var didNotWork by remember(day) { mutableStateOf(day.didNotWork) }
         var notes by remember(day) { mutableStateOf(day.notes) }
+
+        val defaultStartParts = remember(settings.defaultStartTime) {
+            TimeFormatUseCase.parseTime(settings.defaultStartTime)
+        }
+        val defaultEndParts = remember(settings.defaultEndTime) {
+            TimeFormatUseCase.parseTime(settings.defaultEndTime)
+        }
+        val breakParts = remember(breakMinutes) {
+            TimeFormatUseCase.minutesToParts(breakMinutes)
+        }
+        val overtimeParts = remember(overtimeHours) {
+            TimeFormatUseCase.overtimeHoursToParts(overtimeHours)
+        }
 
         val dateTitle = day.date.format(DateTimeFormatter.ofPattern("d MMMM yyyy, EEEE", Locale("tr")))
             .replaceFirstChar { it.uppercase() }
@@ -73,8 +84,8 @@ fun DayDetailScreen(
                             day.copy(
                                 startTime = startTime.ifBlank { null },
                                 endTime = endTime.ifBlank { null },
-                                breakMinutes = breakMinutes.replace(',', '.').trim().toIntOrNull() ?: 0,
-                                overtimeHours = overtimeHours.replace(',', '.').trim().toDoubleOrNull() ?: 0.0,
+                                breakMinutes = breakMinutes,
+                                overtimeHours = overtimeHours,
                                 isSunday = isSunday,
                                 isHoliday = isHoliday,
                                 isNightShift = isNightShift,
@@ -108,8 +119,8 @@ fun DayDetailScreen(
                         val (start, end) = viewModel.normalGunSaatleri()
                         startTime = start
                         endTime = end
-                        breakMinutes = "60"
-                        overtimeHours = "0.0"
+                        breakMinutes = 60
+                        overtimeHours = 0.0
                         isLeave = false
                         isReport = false
                         didNotWork = false
@@ -119,12 +130,62 @@ fun DayDetailScreen(
 
                 SectionTitle("Çalışma Saatleri")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TimeField("Giriş Saati", startTime, { startTime = it }, Modifier.weight(1f))
-                    TimeField("Çıkış Saati", endTime, { endTime = it }, Modifier.weight(1f))
+                    DualColumnTimeDropdown(
+                        label = "Giriş Saati",
+                        value = startTime,
+                        onTimeSelected = { h, m -> startTime = TimeFormatUseCase.formatTime(h, m) },
+                        modifier = Modifier.weight(1f),
+                        placeholder = settings.defaultStartTime,
+                        defaultFocusHour = defaultStartParts?.hour ?: 8,
+                        defaultFocusMinute = defaultStartParts?.minute ?: 30,
+                        onClear = { startTime = "" }
+                    )
+                    DualColumnTimeDropdown(
+                        label = "Çıkış Saati",
+                        value = endTime,
+                        onTimeSelected = { h, m -> endTime = TimeFormatUseCase.formatTime(h, m) },
+                        modifier = Modifier.weight(1f),
+                        placeholder = settings.defaultEndTime,
+                        defaultFocusHour = defaultEndParts?.hour ?: 17,
+                        defaultFocusMinute = defaultEndParts?.minute ?: 0,
+                        onClear = { endTime = "" }
+                    )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NumberField("Mola (dk)", breakMinutes, { breakMinutes = it }, Modifier.weight(1f))
-                    NumberField("Fazla Mesai (saat)", overtimeHours, { overtimeHours = it }, Modifier.weight(1f))
+                    DualColumnTimeDropdown(
+                        label = "Mola Süresi",
+                        value = breakParts.formatted,
+                        onTimeSelected = { h, m ->
+                            breakMinutes = TimeFormatUseCase.partsToMinutes(h, m)
+                        },
+                        modifier = Modifier.weight(1f),
+                        placeholder = "00:00",
+                        defaultFocusHour = 0,
+                        defaultFocusMinute = 0,
+                        clearButtonLabel = "Sıfırla",
+                        onClear = if (breakMinutes > 0) {
+                            { breakMinutes = 0 }
+                        } else {
+                            null
+                        }
+                    )
+                    DualColumnTimeDropdown(
+                        label = "Fazla Mesai (saat)",
+                        value = overtimeParts.formatted,
+                        onTimeSelected = { h, m ->
+                            overtimeHours = TimeFormatUseCase.partsToOvertimeHours(h, m)
+                        },
+                        modifier = Modifier.weight(1f),
+                        placeholder = "00:00",
+                        defaultFocusHour = 0,
+                        defaultFocusMinute = 0,
+                        clearButtonLabel = "Sıfırla",
+                        onClear = if (overtimeHours > 0.0) {
+                            { overtimeHours = 0.0 }
+                        } else {
+                            null
+                        }
+                    )
                 }
 
                 SectionTitle("Gün Türü")
@@ -210,25 +271,6 @@ private fun SectionTitle(text: String) {
     Text(
         text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.primary
-    )
-}
-
-@Composable
-private fun TimeField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier) {
-    OutlinedTextField(
-        value = value, onValueChange = onChange, modifier = modifier, label = { Text(label) },
-        placeholder = { Text("08:00") },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        singleLine = true
-    )
-}
-
-@Composable
-private fun NumberField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier) {
-    OutlinedTextField(
-        value = value, onValueChange = onChange, modifier = modifier, label = { Text(label) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        singleLine = true
     )
 }
 

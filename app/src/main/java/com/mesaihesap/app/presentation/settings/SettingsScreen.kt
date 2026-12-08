@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.mesaihesap.app.BuildConfig
 
 @Composable
 fun SettingsScreen(
@@ -173,7 +174,7 @@ fun SettingsScreen(
         SettingsItem(
             icon = Icons.Default.Info,
             title = "Uygulama Hakkında",
-            subtitle = "Sürüm 1.3.0",
+            subtitle = "Sürüm ${BuildConfig.VERSION_NAME}",
             onClick = { showAboutDialog = true }
         )
     }
@@ -396,7 +397,7 @@ private fun HakkındaDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("Mesai Hesap", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text("Sürüm 1.3.0", style = MaterialTheme.typography.bodySmall,
+                Text("Sürüm ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 Text("Geliştirici", style = MaterialTheme.typography.labelMedium,

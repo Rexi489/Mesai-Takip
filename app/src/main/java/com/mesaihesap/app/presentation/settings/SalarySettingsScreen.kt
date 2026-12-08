@@ -15,6 +15,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.mesaihesap.app.domain.model.SalarySettings
+import com.mesaihesap.app.domain.usecase.TimeFormatUseCase
+import com.mesaihesap.app.presentation.components.DualColumnTimeDropdown
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,9 +140,31 @@ fun SalarySettingsScreen(
             }
 
             SettingSection("Varsayılan Çalışma Saatleri")
+            val defaultStartParts = remember(defaultStartTime) {
+                TimeFormatUseCase.parseTime(defaultStartTime)
+            }
+            val defaultEndParts = remember(defaultEndTime) {
+                TimeFormatUseCase.parseTime(defaultEndTime)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SettingTextField("Giriş Saati", defaultStartTime, { defaultStartTime = it }, KeyboardType.Number, Modifier.weight(1f))
-                SettingTextField("Çıkış Saati", defaultEndTime, { defaultEndTime = it }, KeyboardType.Number, Modifier.weight(1f))
+                DualColumnTimeDropdown(
+                    label = "Giriş Saati",
+                    value = defaultStartTime,
+                    onTimeSelected = { h, m -> defaultStartTime = TimeFormatUseCase.formatTime(h, m) },
+                    modifier = Modifier.weight(1f),
+                    placeholder = "08:30",
+                    defaultFocusHour = defaultStartParts?.hour ?: 8,
+                    defaultFocusMinute = defaultStartParts?.minute ?: 30
+                )
+                DualColumnTimeDropdown(
+                    label = "Çıkış Saati",
+                    value = defaultEndTime,
+                    onTimeSelected = { h, m -> defaultEndTime = TimeFormatUseCase.formatTime(h, m) },
+                    modifier = Modifier.weight(1f),
+                    placeholder = "17:00",
+                    defaultFocusHour = defaultEndParts?.hour ?: 17,
+                    defaultFocusMinute = defaultEndParts?.minute ?: 0
+                )
             }
 
             SettingSection("Maaş Günü")
